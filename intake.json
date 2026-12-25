@@ -21,7 +21,7 @@
         "parts_size": 300,
         "only_modules": []
       },
-      "_comment": "Initial declarative entry (paused and disabled until Phases 2-4 merge and prod proof is approved)"
+      "_comment": "Sample declarative edit demonstrating validate-config.yml PR check (remains paused & disabled)"
     },
     "tengoku-self": {
       "kind": "self-bump",
