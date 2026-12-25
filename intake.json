@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "global": {
+    "paused": true,
+    "max_concurrent_sources": 1,
+    "max_daily_dispatches": 2,
+    "default_target": "sandbox"
+  },
+  "sources": {
+    "flt-anthropic": {
+      "kind": "library",
+      "enabled": false,
+      "target": "sandbox",
+      "commit": "aa2d8b34692b16c70f699536de0d8e75b9a3e9ef",
+      "retry_nonce": 0,
+      "options": {
+        "frugal_fallback": "auto",
+        "per_module_export": "on",
+        "split_check": "auto",
+        "heavy_swap_gb": 48,
+        "parts_size": 300,
+        "only_modules": []
+      },
+      "_comment": "Initial declarative entry (paused and disabled until Phases 2-4 merge and prod proof is approved)"
+    },
+    "tengoku-self": {
+      "kind": "self-bump",
+      "enabled": false,
+      "_comment": "Reserved and disabled until post-Phase-4 toolchain-bump viability experiments"
+    }
+  }
+}

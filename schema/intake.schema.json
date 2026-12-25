@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tengoku Dead-Drop Intake Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "global", "sources"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "global": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paused", "max_concurrent_sources", "max_daily_dispatches", "default_target"],
+      "properties": {
+        "paused": {
+          "type": "boolean"
+        },
+        "max_concurrent_sources": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        },
+        "max_daily_dispatches": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "default_target": {
+          "type": "string",
+          "enum": ["sandbox", "prod"]
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]{0,63}$": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "enabled", "target", "commit", "retry_nonce", "options"],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "library"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "target": {
+                  "type": "string",
+                  "enum": ["sandbox", "prod"]
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "retry_nonce": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "frugal_fallback",
+                    "per_module_export",
+                    "split_check",
+                    "heavy_swap_gb",
+                    "parts_size",
+                    "only_modules"
+                  ],
+                  "properties": {
+                    "frugal_fallback": {
+                      "type": "string",
+                      "enum": ["off", "auto", "on"]
+                    },
+                    "per_module_export": {
+                      "type": "string",
+                      "enum": ["off", "fallback", "on", "shadow"]
+                    },
+                    "split_check": {
+                      "type": "string",
+                      "enum": ["off", "auto", "on"]
+                    },
+                    "heavy_swap_gb": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 64
+                    },
+                    "parts_size": {
+                      "type": "integer",
+                      "minimum": 50,
+                      "maximum": 1000
+                    },
+                    "only_modules": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    }
+                  }
+                },
+                "_comment": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "enabled"],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "self-bump"
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "const": false
+                },
+                "_comment": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
