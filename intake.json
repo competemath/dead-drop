@@ -26,7 +26,24 @@
     "tengoku-self": {
       "kind": "self-bump",
       "enabled": false,
-      "_comment": "Reserved and disabled until post-Phase-4 toolchain-bump viability experiments"
+      "target": "sandbox",
+      "target_toolchain": "leanprover/lean4:v4.37.1",
+      "target_mathlib": "v4.37.1",
+      "evolution_branch": "evolution/v4.37.1",
+      "preservation_floor_bps": 9999,
+      "step_minors": 1,
+      "allow_colab_patches": true,
+      "upstream_updated_libs": [],
+      "retry_nonce": 0,
+      "options": {
+        "frugal_fallback": "auto",
+        "per_module_export": "on",
+        "split_check": "auto",
+        "heavy_swap_gb": 48,
+        "parts_size": 300,
+        "only_modules": []
+      },
+      "_comment": "Automated self-healing evolution target (disabled by default until explicitly armed by maintainer)"
     }
   }
 }
