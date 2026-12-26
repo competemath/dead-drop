@@ -212,6 +212,11 @@ def validate_patch_bytes(raw: bytes, ctx: str = "patch") -> tuple[list[str], lis
             in_hunk = True
             hunk_count += 1
             continue
+        if in_hunk and line.startswith("-"):
+            old_body = line[1:]
+            if "/-" in old_body or "-/" in old_body or re.match(r"^\s*--", old_body):
+                errs.append(f"{ctx}:{lineno}: deleting comment delimiters (uncommenting pre-existing code) is forbidden in Colab patches")
+            continue
         if in_hunk and line.startswith("+"):
             body = line[1:]
             stripped = _strip_inline_lean_comment(body)
