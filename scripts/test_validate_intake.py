@@ -1,14 +1,26 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
 import validate_intake as vi
+import validate_patch as vp
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+VALID_PATCH = (
+    "diff --git a/Lib/Foo.lean b/Lib/Foo.lean\n"
+    "--- a/Lib/Foo.lean\n"
+    "+++ b/Lib/Foo.lean\n"
+    "@@ -1,3 +1,3 @@\n"
+    " theorem foo : 1 + 1 = 2 := by\n"
+    "-  simp\n"
+    "+  omega\n"
+)
 
 
 class TestValidateIntake(unittest.TestCase):
@@ -20,6 +32,7 @@ class TestValidateIntake(unittest.TestCase):
         self.assertTrue(self.valid["global"]["paused"])
         for entry in self.valid["sources"].values():
             self.assertFalse(entry["enabled"])
+        self.assertEqual(self.valid["sources"]["tengoku-self"]["preservation_floor_bps"], 9999)
 
     def test_rejects_unknown_fields_and_out_of_bounds_caps(self) -> None:
         bad_extra = copy.deepcopy(self.valid)
@@ -33,9 +46,31 @@ class TestValidateIntake(unittest.TestCase):
         self.assertTrue(any("max_concurrent_sources" in e for e in errs))
         self.assertTrue(any("heavy_swap_gb" in e for e in errs))
 
-        bad_self = copy.deepcopy(self.valid)
-        bad_self["sources"]["tengoku-self"]["enabled"] = True
-        self.assertTrue(any("self-bump is reserved" in e for e in vi.validate_intake_obj(bad_self)))
+    def test_self_bump_validation_and_floor_override_rules(self) -> None:
+        good_enabled = copy.deepcopy(self.valid)
+        good_enabled["sources"]["tengoku-self"]["enabled"] = True
+        self.assertEqual(vi.validate_intake_obj(good_enabled), [])
+
+        bad_branch = copy.deepcopy(self.valid)
+        bad_branch["sources"]["tengoku-self"]["evolution_branch"] = "evolution/v4.36.0"
+        self.assertTrue(any("evolution_branch" in e for e in vi.validate_intake_obj(bad_branch)))
+
+        bad_tc = copy.deepcopy(self.valid)
+        bad_tc["sources"]["tengoku-self"]["target_toolchain"] = "leanprover/lean4:v4.32.0"
+        self.assertTrue(any("target_toolchain" in e for e in vi.validate_intake_obj(bad_tc)))
+
+        bad_floor_no_reason = copy.deepcopy(self.valid)
+        bad_floor_no_reason["sources"]["tengoku-self"]["preservation_floor_bps"] = 9950
+        self.assertTrue(any("override_reason" in e for e in vi.validate_intake_obj(bad_floor_no_reason)))
+
+        # With a reason, schema accepts it, but PR policy strictly restricts lowering < 9999 to mikaelbashir14096545!
+        waived = copy.deepcopy(bad_floor_no_reason)
+        waived["sources"]["tengoku-self"]["override_reason"] = "Explicitly waiving 3 obsolete theorems after manual review."
+        self.assertEqual(vi.validate_intake_obj(waived), [])
+        errs_main = vi.validate_pr_policy(self.valid, waived, actor="mikael-bashir")
+        self.assertTrue(any("mikaelbashir14096545" in e for e in errs_main), errs_main)
+        self.assertEqual(vi.validate_pr_policy(self.valid, waived, actor="mikaelbashir14096545"), [])
+        self.assertEqual(vi.validate_pr_policy(self.valid, waived, actor="mikael-bashir", approved_by={"mikaelbashir14096545"}), [])
 
     def test_pr_policy_blocks_non_maintainer_retry_or_unpause(self) -> None:
         head = copy.deepcopy(self.valid)
@@ -66,6 +101,62 @@ class TestValidateIntake(unittest.TestCase):
             (root / "intake.json").write_text(json.dumps(self.valid), encoding="utf-8")
             (root / "ledger" / "flt-anthropic.json").write_text(json.dumps(good_ledger), encoding="utf-8")
             self.assertEqual(vi.validate_repo(root), [])
+
+
+class TestValidateColabPatches(unittest.TestCase):
+    def test_valid_minimal_lean_patch_passes(self) -> None:
+        touched, errs = vp.validate_patch_bytes(VALID_PATCH.encode("utf-8"))
+        self.assertEqual(errs, [])
+        self.assertEqual(touched, ["Lib/Foo.lean"])
+
+    def test_rejects_non_lean_traversal_binary_and_banned_constructs(self) -> None:
+        cases = [
+            ("non-lean", VALID_PATCH.replace("Lib/Foo.lean", "lakefile.toml")),
+            ("root lakefile.lean", VALID_PATCH.replace("Lib/Foo.lean", "lakefile.lean")),
+            ("traversal", VALID_PATCH.replace("Lib/Foo.lean", "../evil.lean")),
+            ("binary header", "diff --git a/Lib/A.lean b/Lib/A.lean\nGIT binary patch\n"),
+            ("eval RCE", VALID_PATCH.replace("+  omega", "+  #eval IO.println 1")),
+            ("IO access", VALID_PATCH.replace("+  omega", "+  let _ := IO.FS.readFile")),
+            ("unsafe", VALID_PATCH.replace("+  omega", "+unsafe def pwn : Unit := ()")),
+            ("sorry", VALID_PATCH.replace("+  omega", "+  sorry")),
+            ("native_decide", VALID_PATCH.replace("+  omega", "+  native_decide")),
+            ("axiom", VALID_PATCH.replace("+  omega", "+axiom bad : False")),
+            ("disallowed set_option", VALID_PATCH.replace("+  omega", "+set_option pp.proofs true in")),
+            ("elab macro", VALID_PATCH.replace("+  omega", "+elab \"pwn\" : term => pure ()")),
+        ]
+        for label, payload in cases:
+            with self.subTest(label):
+                _, errs = vp.validate_patch_bytes(payload.encode("utf-8"))
+                self.assertTrue(errs, f"{label} should be rejected")
+
+    def test_allowed_set_option_passes(self) -> None:
+        ok_opt = VALID_PATCH.replace("+  omega", "+  set_option maxHeartbeats 400000 in omega")
+        _, errs = vp.validate_patch_bytes(ok_opt.encode("utf-8"))
+        self.assertEqual(errs, [])
+
+    def test_patches_directory_validation_and_sha_binding(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            pdir = Path(td) / "patches" / "v4.37.1"
+            pdir.mkdir(parents=True)
+            patch_bytes = VALID_PATCH.encode("utf-8")
+            (pdir / "demo-lib.patch").write_bytes(patch_bytes)
+            meta = {
+                "version": 1,
+                "bump_id": "v4.37.1",
+                "source": "demo-lib",
+                "base_commit": "a" * 40,
+                "target_toolchain": "leanprover/lean4:v4.37.1",
+                "patch_sha256": hashlib.sha256(patch_bytes).hexdigest(),
+                "rescued_modules": ["Lib.Foo"],
+                "generator": "colab-highram-v1",
+            }
+            (pdir / "demo-lib.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+            self.assertEqual(vp.validate_patches_dir(Path(td) / "patches"), [])
+
+            # Tamper patch -> SHA mismatch caught immediately
+            (pdir / "demo-lib.patch").write_bytes(patch_bytes + b" \n")
+            errs = vp.validate_patches_dir(Path(td) / "patches")
+            self.assertTrue(any("patch_sha256" in e for e in errs), errs)
 
 
 if __name__ == "__main__":
