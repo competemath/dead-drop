@@ -17,6 +17,57 @@ MOD_RE = re.compile(r"^[^\x00-\x1f/\\]{1,200}$")
 MAINTAINERS = frozenset({"mikael-bashir", "mikaelbashir14096545"})
 
 LEDGER_STATUSES = frozenset({"running", "succeeded", "failed", "skipped"})
+APPROVED_LICENCES = frozenset(
+    {
+        "Apache-2.0",
+        "MIT",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "CC0-1.0",
+        "ISC",
+        "Unlicense",
+        "MPL-2.0",
+    }
+)
+GH_REPO_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+GH_COMPARE_URL_RE = re.compile(
+    r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/compare/[0-9a-f]{7,40}\.{2,3}[0-9a-f]{7,40}$"
+)
+UPDATE_REQUIRED_KEYS = {
+    "key",
+    "label",
+    "repo",
+    "registered_commit",
+    "latest_commit",
+    "commits_ahead",
+    "files_changed",
+    "lean_files_changed",
+    "lean_additions",
+    "lean_deletions",
+    "latest_theorems",
+    "sorry_declarations",
+    "sorry_ratio",
+    "lean_files",
+    "meets_criteria",
+    "reasons",
+}
+UPDATE_OPTIONAL_KEYS = {
+    "registered_toolchain",
+    "latest_toolchain",
+    "toolchain_changed",
+    "current_theorems",
+    "theorem_delta",
+    "licence",
+    "roots",
+    "subdir",
+    "stars",
+    "pushed_at",
+    "scan_mode",
+    "sampled_files",
+    "in_tengoku_main",
+    "compare_url",
+    "checked_at",
+}
 
 
 def _expect_exact_keys(obj: dict[str, Any], required: set[str], optional: set[str], ctx: str) -> list[str]:
@@ -176,6 +227,106 @@ def validate_ledger_obj(key: str, data: Any) -> list[str]:
     return errs
 
 
+def validate_updates_obj(data: Any) -> list[str]:
+    """Validate optional `updates.json` OSINT catalog of significant upstream upgrades."""
+    if not isinstance(data, dict):
+        return ["updates.json: root must be a JSON object"]
+    errs = _expect_exact_keys(data, {"version", "generated_at", "updates"}, set(), "updates.json")
+    if errs:
+        return errs
+    if not _is_int(data["version"]) or data["version"] != 1:
+        errs.append("updates.json.version: must be integer 1")
+    gen = data.get("generated_at")
+    if not isinstance(gen, str) or not (1 <= len(gen) <= 64):
+        errs.append("updates.json.generated_at: must be non-empty string <= 64 chars")
+    updates = data.get("updates")
+    if not isinstance(updates, dict):
+        errs.append("updates.json.updates: must be an object")
+        return errs
+
+    for key, entry in updates.items():
+        ctx = f"updates.json.updates.{key}"
+        if not KEY_RE.match(key):
+            errs.append(f"{ctx}: invalid source key format")
+        if not isinstance(entry, dict):
+            errs.append(f"{ctx}: must be an object")
+            continue
+        errs.extend(_expect_exact_keys(entry, UPDATE_REQUIRED_KEYS, UPDATE_OPTIONAL_KEYS, ctx))
+        if entry.get("key") != key:
+            errs.append(f"{ctx}.key: must match object key {key!r}")
+        label = entry.get("label")
+        if not isinstance(label, str) or not (1 <= len(label) <= 160):
+            errs.append(f"{ctx}.label: must be non-empty string <= 160 chars")
+        repo = entry.get("repo")
+        if not isinstance(repo, str) or not GH_REPO_URL_RE.match(repo):
+            errs.append(f"{ctx}.repo: must be https://github.com/<owner>/<repo>")
+        reg_sha = entry.get("registered_commit")
+        lat_sha = entry.get("latest_commit")
+        if not isinstance(reg_sha, str) or not SHA_RE.match(reg_sha):
+            errs.append(f"{ctx}.registered_commit: must be 40-char lowercase hex SHA")
+        if not isinstance(lat_sha, str) or not SHA_RE.match(lat_sha):
+            errs.append(f"{ctx}.latest_commit: must be 40-char lowercase hex SHA")
+        if isinstance(reg_sha, str) and isinstance(lat_sha, str) and reg_sha == lat_sha:
+            errs.append(f"{ctx}.latest_commit: must differ from registered_commit")
+        if not _is_int(entry.get("commits_ahead")) or entry["commits_ahead"] < 1:
+            errs.append(f"{ctx}.commits_ahead: must be integer >= 1")
+        for fld in (
+            "files_changed",
+            "lean_files_changed",
+            "lean_additions",
+            "lean_deletions",
+            "latest_theorems",
+            "sorry_declarations",
+            "lean_files",
+        ):
+            if not _is_int(entry.get(fld)) or entry[fld] < 0:
+                errs.append(f"{ctx}.{fld}: must be integer >= 0")
+        sr = entry.get("sorry_ratio")
+        if isinstance(sr, bool) or not isinstance(sr, (int, float)) or not (0.0 <= float(sr) <= 1.0):
+            errs.append(f"{ctx}.sorry_ratio: must be number in 0..1")
+        for opt_int in ("current_theorems", "sampled_files"):
+            v = entry.get(opt_int)
+            if v is not None and (not _is_int(v) or v < 0):
+                errs.append(f"{ctx}.{opt_int}: must be null or integer >= 0")
+        td = entry.get("theorem_delta")
+        if td is not None and not _is_int(td):
+            errs.append(f"{ctx}.theorem_delta: must be null or integer")
+        if "stars" in entry and (not _is_int(entry["stars"]) or entry["stars"] < 0):
+            errs.append(f"{ctx}.stars: must be integer >= 0")
+        if "toolchain_changed" in entry and not isinstance(entry["toolchain_changed"], bool):
+            errs.append(f"{ctx}.toolchain_changed: must be boolean")
+        if "in_tengoku_main" in entry and not isinstance(entry["in_tengoku_main"], bool):
+            errs.append(f"{ctx}.in_tengoku_main: must be boolean")
+        if not isinstance(entry.get("meets_criteria"), bool):
+            errs.append(f"{ctx}.meets_criteria: must be boolean")
+        lic = entry.get("licence")
+        if lic is not None and (not isinstance(lic, str) or lic not in APPROVED_LICENCES):
+            errs.append(f"{ctx}.licence: must be null or an approved OSI SPDX identifier")
+        if entry.get("meets_criteria") is True and (not isinstance(lic, str) or lic not in APPROVED_LICENCES):
+            errs.append(f"{ctx}.licence: meets_criteria=true requires an approved OSI SPDX licence")
+        if "scan_mode" in entry and entry["scan_mode"] not in ("archive", "github_tree"):
+            errs.append(f"{ctx}.scan_mode: must be 'archive' or 'github_tree'")
+        if "roots" in entry:
+            roots = entry["roots"]
+            if not isinstance(roots, list) or len(roots) > 32 or any(not isinstance(r, str) or not r for r in roots):
+                errs.append(f"{ctx}.roots: must be array of <= 32 non-empty strings")
+        subdir = entry.get("subdir")
+        if subdir is not None:
+            if not isinstance(subdir, str) or len(subdir) > 120 or ".." in subdir.split("/"):
+                errs.append(f"{ctx}.subdir: must be null or clean relative path <= 120 chars")
+        reasons = entry.get("reasons")
+        if (
+            not isinstance(reasons, list)
+            or len(reasons) > 10
+            or any(not isinstance(r, str) or not (1 <= len(r) <= 200) for r in reasons)
+        ):
+            errs.append(f"{ctx}.reasons: must be array of <= 10 non-empty strings")
+        cmp_url = entry.get("compare_url")
+        if cmp_url is not None and (not isinstance(cmp_url, str) or not GH_COMPARE_URL_RE.match(cmp_url)):
+            errs.append(f"{ctx}.compare_url: must be null or a GitHub compare URL")
+    return errs
+
+
 def validate_pr_policy(base_obj: dict[str, Any], head_obj: dict[str, Any], actor: str | None, approved_by: set[str] | None = None) -> list[str]:
     """Reject privileged mutations (`retry_nonce` changes or `self-bump` edits) unless authored or approved by a maintainer."""
     approvers = set(approved_by or set())
@@ -224,6 +375,22 @@ def validate_repo(root: Path, base_intake_path: Path | None = None, actor: str |
     if base_intake_path and base_intake_path.is_file() and not errs:
         base_obj = json.loads(base_intake_path.read_text(encoding="utf-8"))
         errs.extend(validate_pr_policy(base_obj, intake_obj, actor=actor))
+
+    updates_schema_p = root / "schema" / "updates.schema.json"
+    if updates_schema_p.is_file():
+        try:
+            json.loads(updates_schema_p.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            errs.append(f"schema/updates.schema.json: invalid JSON: {exc}")
+
+    updates_p = root / "updates.json"
+    if updates_p.is_file():
+        try:
+            u_obj = json.loads(updates_p.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            errs.append(f"updates.json: invalid JSON: {exc}")
+        else:
+            errs.extend(validate_updates_obj(u_obj))
 
     ledger_dir = root / "ledger"
     if ledger_dir.is_dir():
