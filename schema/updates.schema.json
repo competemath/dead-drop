@@ -133,7 +133,7 @@
             },
             "roots": {
               "type": "array",
-              "maxItems": 32,
+              "maxItems": 256,
               "items": {
                 "type": "string",
                 "minLength": 1,
@@ -154,7 +154,7 @@
             },
             "scan_mode": {
               "type": "string",
-              "enum": ["archive", "github_tree"]
+              "enum": ["archive", "tree", "github_tree"]
             },
             "sampled_files": {
               "type": ["integer", "null"],

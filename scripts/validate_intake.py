@@ -304,12 +304,12 @@ def validate_updates_obj(data: Any) -> list[str]:
             errs.append(f"{ctx}.licence: must be null or an approved OSI SPDX identifier")
         if entry.get("meets_criteria") is True and (not isinstance(lic, str) or lic not in APPROVED_LICENCES):
             errs.append(f"{ctx}.licence: meets_criteria=true requires an approved OSI SPDX licence")
-        if "scan_mode" in entry and entry["scan_mode"] not in ("archive", "github_tree"):
-            errs.append(f"{ctx}.scan_mode: must be 'archive' or 'github_tree'")
+        if "scan_mode" in entry and entry["scan_mode"] not in ("archive", "tree", "github_tree"):
+            errs.append(f"{ctx}.scan_mode: must be 'archive', 'tree', or 'github_tree'")
         if "roots" in entry:
             roots = entry["roots"]
-            if not isinstance(roots, list) or len(roots) > 32 or any(not isinstance(r, str) or not r for r in roots):
-                errs.append(f"{ctx}.roots: must be array of <= 32 non-empty strings")
+            if not isinstance(roots, list) or len(roots) > 256 or any(not isinstance(r, str) or not r for r in roots):
+                errs.append(f"{ctx}.roots: must be array of <= 256 non-empty strings")
         subdir = entry.get("subdir")
         if subdir is not None:
             if not isinstance(subdir, str) or len(subdir) > 120 or ".." in subdir.split("/"):
