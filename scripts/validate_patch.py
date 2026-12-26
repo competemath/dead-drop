@@ -37,16 +37,20 @@ MAX_FILES_PER_PATCH = 200
 BANNED_ADDED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("#eval/#run_cmd/#exit/meta command", re.compile(r"(?:^|\s)#(?:eval|run_cmd|guard_msgs|synth|compile|check_tactic|exit|print|reduce)\b")),
     ("run_cmd/run_elab/run_meta/run_tac", re.compile(r"\b(?:run_cmd|run_elab|run_meta|run_tac)\b")),
-    ("IO/System/Lean metaprogramming access", re.compile(r"\b(?:IO|System|Lean\.(?:Elab|Meta|Core|Compiler|loadDynlib))\b")),
-    ("open IO/System/Lean meta namespace", re.compile(r"\bopen\b[^\n;]*\b(?:IO|System|Lean\.Elab|Lean\.Meta|Lean\.Core|Lean\.Compiler)\b")),
-    ("added import line", re.compile(r"^\s*(?:public\s+|meta\s+)?import\s+")),
+    (
+        "IO/System/Lean metaprogramming access",
+        re.compile(r"\b(?:IO|System|Lean\.(?:Elab|Meta|Core|Compiler|Parser|Server|Environment|addDecl|loadDynlib))\b"),
+    ),
+    ("open IO/System/Lean namespace", re.compile(r"\bopen\b[^\n;]*\b(?:IO|System|Lean)\b")),
+    ("added import line", re.compile(r"(?:^|[;\s])(?:public\s+|meta\s+)?import\s+")),
     ("FFI/extern/implemented_by/csimp", re.compile(r"\b(?:extern|implemented_by|loadDynlib|csimp)\b")),
     ("unsafe", re.compile(r"(?:^|[\s(\[])unsafe\b")),
     ("initialize/builtin_initialize", re.compile(r"\b(?:builtin_initialize|initialize)\b")),
     (
-        "metaprogramming/FFI attribute",
-        re.compile(r"(?:@\[|attribute\s+\[)[^\]]*\b(?:extern|export|implemented_by|init|builtin_init|macro|elab|term_elab|command_elab|tactic|csimp)\b"),
+        "metaprogramming/FFI/global attribute",
+        re.compile(r"(?:@\[[^\]]*\b(?:extern|export|implemented_by|init|builtin_init|macro|elab|term_elab|command_elab|tactic|csimp)\b|\battribute\s+\[)"),
     ),
+    ("deriving/added instance", re.compile(r"(?:\bderiving\s+instance\b|(?:^|[\s;])(?:(?:local|scoped|private|protected)\s+)*instance\b)")),
     (
         "elab/macro/syntax extension",
         re.compile(r"(?:^|\s)(?:(?:local|scoped|private|protected|partial|noncomputable)\s+)*(?:elab|elab_rules|builtin_elab|declare_syntax_cat|syntax|macro|macro_rules|notation|notation3|infixl?|infixr|prefix|postfix)\b"),
