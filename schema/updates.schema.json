@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tengoku Dead-Drop Registered Source Updates Catalog",
+  "description": "Read-only OSINT catalog of currently registered Tengoku sources whose upstream repositories have significantly advanced while still meeting Tengoku admission criteria.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "generated_at", "updates"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]{0,63}$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "label",
+            "repo",
+            "registered_commit",
+            "latest_commit",
+            "commits_ahead",
+            "files_changed",
+            "lean_files_changed",
+            "lean_additions",
+            "lean_deletions",
+            "latest_theorems",
+            "sorry_declarations",
+            "sorry_ratio",
+            "lean_files",
+            "meets_criteria",
+            "reasons"
+          ],
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "repo": {
+              "type": "string",
+              "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+            },
+            "registered_commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "latest_commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "commits_ahead": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "files_changed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lean_files_changed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lean_additions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lean_deletions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "registered_toolchain": {
+              "type": ["string", "null"],
+              "maxLength": 120
+            },
+            "latest_toolchain": {
+              "type": ["string", "null"],
+              "maxLength": 120
+            },
+            "toolchain_changed": {
+              "type": "boolean"
+            },
+            "current_theorems": {
+              "type": ["integer", "null"],
+              "minimum": 0
+            },
+            "latest_theorems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "theorem_delta": {
+              "type": ["integer", "null"]
+            },
+            "sorry_declarations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sorry_ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "lean_files": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "licence": {
+              "type": ["string", "null"],
+              "enum": [
+                "Apache-2.0",
+                "MIT",
+                "BSD-2-Clause",
+                "BSD-3-Clause",
+                "CC0-1.0",
+                "ISC",
+                "Unlicense",
+                "MPL-2.0",
+                null
+              ]
+            },
+            "roots": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "subdir": {
+              "type": ["string", "null"],
+              "maxLength": 120
+            },
+            "stars": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pushed_at": {
+              "type": ["string", "null"],
+              "maxLength": 64
+            },
+            "scan_mode": {
+              "type": "string",
+              "enum": ["archive", "github_tree"]
+            },
+            "sampled_files": {
+              "type": ["integer", "null"],
+              "minimum": 0
+            },
+            "in_tengoku_main": {
+              "type": "boolean"
+            },
+            "meets_criteria": {
+              "type": "boolean"
+            },
+            "reasons": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "compare_url": {
+              "type": ["string", "null"],
+              "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/compare/[0-9a-f]{7,40}\\.{2,3}[0-9a-f]{7,40}$"
+            },
+            "checked_at": {
+              "type": ["string", "null"],
+              "maxLength": 64
+            }
+          }
+        }
+      }
+    }
+  }
+}
