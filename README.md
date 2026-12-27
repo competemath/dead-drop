@@ -12,5 +12,7 @@ Data-only declarative intake configuration and run ledger for **Tengoku**.
 
 - `intake.json` — Declarative source selection and per-source build/export options.
 - `schema/intake.schema.json` — Strict JSON Schema enforced by `.github/workflows/validate-config.yml`.
+- `updates.json` *(optional)* — Read-only OSINT telemetry catalog of currently registered Tengoku sources with significant, criteria-compliant upstream upgrades (consumed by `competemath.com/tengoku`'s restricted maintainer UI; cannot trigger builds on its own).
+- `schema/updates.schema.json` — Strict JSON Schema for `updates.json`.
 - `ledger/<key>.json` — Per-source execution ledger (`last_commit`, `config_hash`, `retry_nonce`, `status`, `run_url`, `pr_urls`, `failure_reason`, `updated_at`).
-- `scripts/validate_intake.py` — Pure-stdlib schema, cap, and maintainer-policy validator.
+- `scripts/validate_intake.py` — Pure-stdlib schema, cap, updates-catalog, and maintainer-policy validator.
