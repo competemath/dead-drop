@@ -118,15 +118,119 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["kind", "enabled"],
+              "required": [
+                "kind",
+                "enabled",
+                "target",
+                "target_toolchain",
+                "target_mathlib",
+                "evolution_branch",
+                "preservation_floor_bps",
+                "step_minors",
+                "allow_colab_patches",
+                "upstream_updated_libs",
+                "retry_nonce",
+                "options"
+              ],
               "properties": {
                 "kind": {
                   "type": "string",
                   "const": "self-bump"
                 },
                 "enabled": {
-                  "type": "boolean",
-                  "const": false
+                  "type": "boolean"
+                },
+                "target": {
+                  "type": "string",
+                  "enum": ["sandbox", "prod"]
+                },
+                "target_toolchain": {
+                  "type": "string",
+                  "pattern": "^leanprover/lean4:v4\\.(?:3[3-9]|[4-9][0-9])\\.[0-9]+(?:-rc[0-9]+)?$"
+                },
+                "target_mathlib": {
+                  "type": "string",
+                  "pattern": "^v4\\.(?:3[3-9]|[4-9][0-9])\\.[0-9]+(?:-rc[0-9]+)?$"
+                },
+                "evolution_branch": {
+                  "type": "string",
+                  "pattern": "^evolution/v4\\.(?:3[3-9]|[4-9][0-9])\\.[0-9]+(?:-rc[0-9]+)?$"
+                },
+                "preservation_floor_bps": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "override_reason": {
+                  "type": "string",
+                  "minLength": 20,
+                  "maxLength": 500
+                },
+                "step_minors": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "allow_colab_patches": {
+                  "type": "boolean"
+                },
+                "upstream_updated_libs": {
+                  "type": "array",
+                  "maxItems": 200,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                  }
+                },
+                "retry_nonce": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "frugal_fallback",
+                    "per_module_export",
+                    "split_check",
+                    "heavy_swap_gb",
+                    "parts_size",
+                    "only_modules"
+                  ],
+                  "properties": {
+                    "frugal_fallback": {
+                      "type": "string",
+                      "enum": ["off", "auto", "on"]
+                    },
+                    "per_module_export": {
+                      "type": "string",
+                      "enum": ["off", "fallback", "on", "shadow"]
+                    },
+                    "split_check": {
+                      "type": "string",
+                      "enum": ["off", "auto", "on"]
+                    },
+                    "heavy_swap_gb": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 64
+                    },
+                    "parts_size": {
+                      "type": "integer",
+                      "minimum": 50,
+                      "maximum": 1000
+                    },
+                    "only_modules": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    }
+                  }
                 },
                 "_comment": {
                   "type": "string",
