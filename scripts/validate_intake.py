@@ -17,7 +17,7 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import validate_patch as _vp  # type: ignore[no-redef]
 
-KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,127}$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 MOD_RE = re.compile(r"^[^\x00-\x1f/\\]{1,200}$")
 TOOLCHAIN_RE = re.compile(r"^leanprover/lean4:v4\.(?:3[3-9]|[4-9][0-9])\.[0-9]+(?:-rc[0-9]+)?$")

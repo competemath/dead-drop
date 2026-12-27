@@ -231,6 +231,34 @@ class TestValidateColabPatches(unittest.TestCase):
             errs = vp.validate_patches_dir(Path(td) / "patches")
             self.assertTrue(any("patch_sha256" in e for e in errs), errs)
 
+    def test_long_intake_library_key_69_chars_accepted(self) -> None:
+        long_key = "the-iwasawa-tower-law-for-ramanujan-s-third-order-mock-theta-function"
+        self.assertEqual(len(long_key), 69)
+        self.assertIsNotNone(vi.KEY_RE.fullmatch(long_key))
+        self.assertIsNotNone(vp.KEY_RE.fullmatch(long_key))
+        doc = {
+            "version": 1,
+            "global": {"paused": False, "max_concurrent_sources": 1, "max_daily_dispatches": 2, "default_target": "prod"},
+            "sources": {
+                long_key: {
+                    "kind": "library",
+                    "enabled": True,
+                    "target": "prod",
+                    "commit": "a" * 40,
+                    "retry_nonce": 0,
+                    "options": {
+                        "frugal_fallback": "auto",
+                        "per_module_export": "on",
+                        "split_check": "auto",
+                        "heavy_swap_gb": 48,
+                        "parts_size": 300,
+                        "only_modules": [],
+                    },
+                }
+            },
+        }
+        self.assertEqual(vi.validate_intake_obj(doc), [])
+
 
 if __name__ == "__main__":
     unittest.main()
