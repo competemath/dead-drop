@@ -37,7 +37,7 @@
       "type": "object",
       "additionalProperties": false,
       "patternProperties": {
-        "^[a-z0-9][a-z0-9-]{0,63}$": {
+        "^[a-z0-9][a-z0-9-]{0,127}$": {
           "oneOf": [
             {
               "type": "object",
@@ -179,7 +179,7 @@
                   "maxItems": 200,
                   "items": {
                     "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
                   }
                 },
                 "retry_nonce": {
