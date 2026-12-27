@@ -22,7 +22,7 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 MOD_RE = re.compile(r"^[^\x00-\x1f/\\]{1,200}$")
 TOOLCHAIN_RE = re.compile(r"^leanprover/lean4:v4\.(?:3[3-9]|[4-9][0-9])\.[0-9]+(?:-rc[0-9]+)?$")
 MATHLIB_RE = re.compile(r"^v4\.(?:3[3-9]|[4-9][0-9])\.[0-9]+(?:-rc[0-9]+)?$")
-EVO_BRANCH_RE = re.compile(r"^evolution/v4\.(?:3[3-9]|[4-9][0-9])\.[0-9]+(?:-rc[0-9]+)?$")
+EVO_BRANCH_RE = re.compile(r"^(?:evolution|evolution/v4\.(?:3[3-9]|[4-9][0-9])\.[0-9]+(?:-rc[0-9]+)?)$")
 
 MAINTAINERS = frozenset({"mikael-bashir", "mikaelbashir14096545"})
 OVERRIDE_APPROVER = "mikaelbashir14096545"
@@ -212,9 +212,9 @@ def validate_intake_obj(data: Any) -> list[str]:
                 errs.append(f"{ctx}.target_mathlib: must be a valid Mathlib tag (v4.33+)")
             eb = entry.get("evolution_branch")
             if not isinstance(eb, str) or not EVO_BRANCH_RE.fullmatch(eb):
-                errs.append(f"{ctx}.evolution_branch: must match evolution/v4.XX.Y(-rcN)?")
-            elif isinstance(tm, str) and eb != f"evolution/{tm}":
-                errs.append(f"{ctx}.evolution_branch: must match evolution/{tm}")
+                errs.append(f"{ctx}.evolution_branch: must be 'evolution' or match evolution/v4.XX.Y(-rcN)?")
+            elif isinstance(tm, str) and eb not in ("evolution", f"evolution/{tm}"):
+                errs.append(f"{ctx}.evolution_branch: must be 'evolution' or match evolution/{tm}")
             floor = entry.get("preservation_floor_bps")
             if not _is_int(floor) or not (0 <= floor <= 10000):
                 errs.append(f"{ctx}.preservation_floor_bps: must be integer in 0..10000")

@@ -154,7 +154,7 @@
                 },
                 "evolution_branch": {
                   "type": "string",
-                  "pattern": "^evolution/v4\\.(?:3[3-9]|[4-9][0-9])\\.[0-9]+(?:-rc[0-9]+)?$"
+                  "pattern": "^(?:evolution|evolution/v4\\.(?:3[3-9]|[4-9][0-9])\\.[0-9]+(?:-rc[0-9]+)?)$"
                 },
                 "preservation_floor_bps": {
                   "type": "integer",

@@ -29,7 +29,7 @@
       "target": "prod",
       "target_toolchain": "leanprover/lean4:v4.38.0-rc2",
       "target_mathlib": "v4.38.0-rc2",
-      "evolution_branch": "evolution/v4.38.0-rc2",
+      "evolution_branch": "evolution",
       "preservation_floor_bps": 9999,
       "step_minors": 2,
       "allow_colab_patches": true,
