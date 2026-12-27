@@ -49,11 +49,21 @@ class TestValidateIntake(unittest.TestCase):
     def test_self_bump_validation_and_floor_override_rules(self) -> None:
         good_enabled = copy.deepcopy(self.valid)
         good_enabled["sources"]["tengoku-self"]["enabled"] = True
+        self.assertEqual(good_enabled["sources"]["tengoku-self"]["evolution_branch"], "evolution")
         self.assertEqual(vi.validate_intake_obj(good_enabled), [])
+
+        legacy_branch = copy.deepcopy(good_enabled)
+        tm = legacy_branch["sources"]["tengoku-self"]["target_mathlib"]
+        legacy_branch["sources"]["tengoku-self"]["evolution_branch"] = f"evolution/{tm}"
+        self.assertEqual(vi.validate_intake_obj(legacy_branch), [])
 
         bad_branch = copy.deepcopy(self.valid)
         bad_branch["sources"]["tengoku-self"]["evolution_branch"] = "evolution/v4.36.0"
         self.assertTrue(any("evolution_branch" in e for e in vi.validate_intake_obj(bad_branch)))
+
+        bad_branch_other = copy.deepcopy(self.valid)
+        bad_branch_other["sources"]["tengoku-self"]["evolution_branch"] = "feature/evil"
+        self.assertTrue(any("evolution_branch" in e for e in vi.validate_intake_obj(bad_branch_other)))
 
         bad_tc = copy.deepcopy(self.valid)
         bad_tc["sources"]["tengoku-self"]["target_toolchain"] = "leanprover/lean4:v4.32.0"
