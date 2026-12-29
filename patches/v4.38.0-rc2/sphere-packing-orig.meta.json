@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "bump_id": "v4.38.0-rc2",
+  "source": "sphere-packing-orig",
+  "base_commit": "9b2ddfc66330f9da18cc8feb0dca2dc01bfa0a85",
+  "target_toolchain": "leanprover/lean4:v4.38.0-rc2",
+  "patch_sha256": "20fb5a869b476c25e68afe307590248e6ad9bb0b8a87bde8462ba5707732b154",
+  "rescued_modules": [
+    "SpherePacking.ModularForms.SlashActionAuxil",
+    "SpherePacking.Basic.SpherePacking",
+    "SpherePacking.ForMathlib.Encard"
+  ]
+}

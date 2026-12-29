@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bump_id": "v4.38.0-rc2",
+  "source": "frontiermath-hypergraphs",
+  "base_commit": "0f5a301e61492e0751a9ed8a04dc946f706941a5",
+  "target_toolchain": "leanprover/lean4:v4.38.0-rc2",
+  "patch_sha256": "778cf96376ed27df66da08042887f8956b1b3d479835434b5db7d29ebc1de7a2",
+  "rescued_modules": [
+    "FrontierMathOpenHypergraphs.Substitution"
+  ]
+}

@@ -1,0 +1,90 @@
+diff --git a/LeanModularForms/ForMathlib/ArcFTC.lean b/LeanModularForms/ForMathlib/ArcFTC.lean
+index a53057e..0680bb8 100644
+--- a/LeanModularForms/ForMathlib/ArcFTC.lean
++++ b/LeanModularForms/ForMathlib/ArcFTC.lean
+@@ -28,7 +28,7 @@ noncomputable section
+ /-- The argument of `r * I` is `π/2` for `r > 0`. -/
+ theorem arg_ofReal_mul_I (r : ℝ) (hr : 0 < r) :
+     arg (↑r * I) = Real.pi / 2 := by
+-  rw [Complex.arg_ofReal_mul _ hr, Complex.arg_I]
++  rw [Complex.arg_ofReal_mul hr I, Complex.arg_I]
+ 
+ /-- The derivative of the arc parametrization.
+ `d/dt exp(i·θ(t)) = (5π/6) · i · exp(i·θ(t))`. -/
+diff --git a/LeanModularForms/ForMathlib/HungerbuhlerWasem/CPVExistenceMulti.lean b/LeanModularForms/ForMathlib/HungerbuhlerWasem/CPVExistenceMulti.lean
+index 3c63666..5de3fa2 100644
+--- a/LeanModularForms/ForMathlib/HungerbuhlerWasem/CPVExistenceMulti.lean
++++ b/LeanModularForms/ForMathlib/HungerbuhlerWasem/CPVExistenceMulti.lean
+@@ -94,7 +94,7 @@ private theorem crossings_bounded_from_partition_finset
+     ∃ b > 0, ∀ t ∈ crossings, ∀ p ∈ partition, b ≤ |t - p| := by
+   by_cases hP_empty : partition = ∅
+   · exact ⟨1, one_pos, fun _ _ p hp ↦ absurd (hP_empty ▸ hp) (Finset.notMem_empty p)⟩
+-  · obtain ⟨p₀, hp₀⟩ := Finset.ne_empty_iff_nonempty.mpr hP_empty
++  · obtain ⟨p₀, hp₀⟩ := Finset.nonempty_iff_ne_empty.mpr hP_empty
+     obtain ⟨t₀, ht₀⟩ := h_nonempty
+     obtain ⟨q_min, hq_min_mem, hq_min⟩ :=
+       Finset.exists_min_image (crossings ×ˢ partition) (fun q ↦ |q.1 - q.2|)
+diff --git a/LeanModularForms/ForMathlib/SegmentAnalysis.lean b/LeanModularForms/ForMathlib/SegmentAnalysis.lean
+index cf72a15..7a8e7da 100644
+--- a/LeanModularForms/ForMathlib/SegmentAnalysis.lean
++++ b/LeanModularForms/ForMathlib/SegmentAnalysis.lean
+@@ -271,7 +271,7 @@ theorem seg2_intervalIntegrable_I (H : ℝ) {a : ℝ} (ha : 1/5 ≤ a) (ha' : a
+     apply ContinuousOn.intervalIntegrable
+     rw [uIcc_of_le ha]
+     unfold arcIntegrand_I
+-    exact (((arc_exp_continuous.sub continuous_const).continuousOn.inv₀
++    exact ((ContinuousOn.inv₀ (arc_exp_continuous.sub continuous_const).continuousOn
+       (fun t ht => arc_sub_I_ne_zero_seg2 ht.1 (by linarith [ht.2]))).mul
+       (continuous_const.mul arc_exp_continuous).continuousOn)
+ 
+@@ -283,7 +283,7 @@ theorem seg3_intervalIntegrable_I (H : ℝ) {a : ℝ} (ha : 2/5 < a) (ha' : a 
+     apply ContinuousOn.intervalIntegrable
+     rw [uIcc_of_le ha']
+     unfold arcIntegrand_I
+-    exact (((arc_exp_continuous.sub continuous_const).continuousOn.inv₀
++    exact ((ContinuousOn.inv₀ (arc_exp_continuous.sub continuous_const).continuousOn
+       (fun t ht => arc_sub_I_ne_zero_seg3 H (by linarith [ht.1]) ht.2)).mul
+       (continuous_const.mul arc_exp_continuous).continuousOn)
+ 
+diff --git a/LeanModularForms/ForMathlib/ValenceFormula/Boundary/Smooth.lean b/LeanModularForms/ForMathlib/ValenceFormula/Boundary/Smooth.lean
+index b51f845..0b9da01 100644
+--- a/LeanModularForms/ForMathlib/ValenceFormula/Boundary/Smooth.lean
++++ b/LeanModularForms/ForMathlib/ValenceFormula/Boundary/Smooth.lean
+@@ -48,8 +48,8 @@ private lemma fdBoundary_H_eq_arc_near {H : ℝ} {s : ℝ} (hs1 : 1 < s) (hs3 :
+ 
+ @[fun_prop]
+ private lemma arc_deriv_continuous :
+-    Continuous (fun s : ℝ => exp ((↑Real.pi * (↑s + 1) / 6) * I) * (↑Real.pi / 6 * I)) := by
+-  fun_prop
++    Continuous (fun s : ℝ => exp ((↑Real.pi * (↑s + 1) / 6) * I) * (↑Real.pi / 6 * I)) :=
++  (Complex.continuous_exp.comp (((continuous_const.mul (continuous_ofReal.add continuous_const)).div_const _).mul continuous_const)).mul continuous_const
+ 
+ private lemma arc_limit_ne_zero (c : ℝ) :
+     exp ((↑Real.pi * (↑c + 1) / 6) * I) * (↑Real.pi / 6 * I) ≠ 0 :=
+diff --git a/LeanModularForms/Modularforms/SlashActionAuxil.lean b/LeanModularForms/Modularforms/SlashActionAuxil.lean
+index ad76fd7..96f283a 100644
+--- a/LeanModularForms/Modularforms/SlashActionAuxil.lean
++++ b/LeanModularForms/Modularforms/SlashActionAuxil.lean
+@@ -24,16 +24,17 @@ open Matrix UpperHalfPlane CongruenceSubgroup ModularGroup
+ local notation "GL(" n ", " R ")" "⁺" => Matrix.GLPos (Fin n) R
+ local notation "Γ " n:100 => Gamma n
+ 
+-def α : Γ 2 := ⟨⟨!![1, 2; 0, 1], by simp⟩, by simp; decide⟩
++def α : Γ 2 := ⟨⟨!![1, 2; 0, 1], by simp⟩, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩
+ 
+-def β : Γ 2 := ⟨⟨!![1, 0; 2, 1], by simp⟩, by simp; decide⟩
++def β : Γ 2 := ⟨⟨!![1, 0; 2, 1], by simp⟩, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩
+ 
+-def negI : Γ 2 := ⟨⟨!![-1, 0; 0, -1], by simp⟩, by simp⟩
++def negI : Γ 2 := ⟨⟨!![-1, 0; 0, -1], by simp⟩, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩
+ 
+-theorem α_eq_T_sq : α = ⟨T ^ 2, by simp [sq, T]; decide⟩ := by ext; simp [α, T, sq]
++theorem α_eq_T_sq : α = ⟨T ^ 2, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩ := by
++  ext i j; fin_cases i <;> fin_cases j <;> decide
+ 
+ theorem β_eq_negI_mul_S_mul_α_inv_mul_S : β = negI * S * α⁻¹ * S := by
+-  ext; simp [β, S, α, negI]
++  ext i j; fin_cases i <;> fin_cases j <;> decide
+ 
+ section slash_action
+ 

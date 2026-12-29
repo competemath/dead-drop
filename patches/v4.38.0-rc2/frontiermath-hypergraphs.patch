@@ -1,0 +1,14 @@
+diff --git a/FrontierMathOpenHypergraphs/Substitution.lean b/FrontierMathOpenHypergraphs/Substitution.lean
+index 7029c45..fbe6a3f 100644
+--- a/FrontierMathOpenHypergraphs/Substitution.lean
++++ b/FrontierMathOpenHypergraphs/Substitution.lean
+@@ -188,7 +188,8 @@ noncomputable def allNewVertices {t : ℕ}
+     rw [liftBlockEdge, Finset.mem_union] at h
+     rcases h with h | h
+     · rcases Finset.mem_image.mp h with ⟨v', hv', hEq⟩
+-      lia
++      cases hEq
++      exact ⟨rfl, hv'⟩
+     · rcases Finset.mem_image.mp h with ⟨s, hs, hEq⟩
+       cases hEq
+   · rintro ⟨rfl, hv⟩

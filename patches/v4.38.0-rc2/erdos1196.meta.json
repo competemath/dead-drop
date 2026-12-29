@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "bump_id": "v4.38.0-rc2",
+  "source": "erdos1196",
+  "base_commit": "02fba13be7487cc51315f68d8fa7ef277633d3c8",
+  "target_toolchain": "leanprover/lean4:v4.38.0-rc2",
+  "patch_sha256": "e0b422ddd76eef5df4daf6f3a431e2366d05cfaf8f2cad3c4523e41e3f2f781b",
+  "rescued_modules": [
+    "PrimitiveSetsAboveX.Preliminaries",
+    "PrimitiveSetsAboveX.NormalizationSmallPrime",
+    "PrimitiveSetsAboveX.Markov",
+    "PrimitiveSetsAboveX.HitMass",
+    "PrimitiveSetsAboveX.Main"
+  ]
+}
