@@ -1,0 +1,123 @@
+diff --git a/SpherePacking/Basic/SpherePacking.lean b/SpherePacking/Basic/SpherePacking.lean
+index cc7dc6f..5a2f232 100644
+--- a/SpherePacking/Basic/SpherePacking.lean
++++ b/SpherePacking/Basic/SpherePacking.lean
+@@ -100,7 +100,7 @@ theorem PeriodicSpherePacking.addAction_vadd (S : PeriodicSpherePacking d)
+       x +ᵥ y = ⟨x.val + y.val, S.lattice_action x.prop y.prop⟩ :=
+   rfl
+ 
+-abbrev SpherePacking.balls (S : SpherePacking d) : Set (EuclideanSpace ℝ (Fin d)) :=
++noncomputable abbrev SpherePacking.balls (S : SpherePacking d) : Set (EuclideanSpace ℝ (Fin d)) :=
+   ⋃ x : S.centers, ball (x : EuclideanSpace ℝ (Fin d)) (S.separation / 2)
+ 
+ noncomputable def SpherePacking.finiteDensity (S : SpherePacking d) (R : ℝ) : ℝ≥0∞ :=
+diff --git a/SpherePacking/ForMathlib/Encard.lean b/SpherePacking/ForMathlib/Encard.lean
+index c709901..07ef004 100644
+--- a/SpherePacking/ForMathlib/Encard.lean
++++ b/SpherePacking/ForMathlib/Encard.lean
+@@ -58,7 +58,7 @@ protected theorem le_tsum (a : α) : f a ≤ ∑' a, f a :=
+   Summable.le_tsum' ENat.summable a
+ 
+ protected theorem le_tsum_of_mem {s : Set α} {a : α} (ha : a ∈ s) : f a ≤ ∑' x : s, f x :=
+-  ENat.le_tsum (⟨a,ha⟩ : s)
++  ENat.le_tsum (f := fun x : s ↦ f x) (⟨a,ha⟩ : s)
+ 
+ @[simp] protected theorem tsum_eq_zero : ∑' i, f i = 0 ↔ ∀ i, f i = 0 :=
+   Summable.tsum_eq_zero_iff ENat.summable
+@@ -73,7 +73,7 @@ protected theorem tsum_subtype_eq_top_of_eq_top {s : Set α} (h : ∃ a ∈ s, f
+ 
+ protected theorem tsum_subtype_union_disjoint {s t : Set α} (hd : Disjoint s t) :
+     ∑' (x : ↑(s ∪ t)), f x = ∑' (x : s), f x + ∑' (x : t), f x :=
+-  Summable.tsum_union_disjoint hd ENat.summable ENat.summable
++  Summable.tsum_union_of_disjoint hd ENat.summable ENat.summable
+ 
+ protected theorem tsum_subtype_le_of_subset {s t : Set α} (h : s ⊆ t) :
+     ∑' (x : s), f x ≤ ∑' (x : t), f x := by
+@@ -171,7 +171,7 @@ protected theorem tsum_comp_le_tsum_of_injective {f : α → β} (hf : Injective
+ protected theorem tsum_le_tsum_comp_of_surjective {f : α → β} (hf : Surjective f) (g : β → ℕ∞) :
+     ∑' y, g y ≤ ∑' x, g (f x) :=
+   calc ∑' y, g y = ∑' y, g (f (surjInv hf y)) := by simp only [surjInv_eq hf]
+-    _ ≤ ∑' x, g (f x) := ENat.tsum_comp_le_tsum_of_injective (injective_surjInv hf) _
++    _ ≤ ∑' x, g (f x) := ENat.tsum_comp_le_tsum_of_injective (injective_surjInv hf) (fun a ↦ g (f a))
+ 
+ protected theorem tsum_comp_eq_tsum_of_bijective {f : α → β} (hf : f.Bijective) (g : β → ℕ∞) :
+     ∑' x, g (f x) = ∑' y, g y :=
+@@ -184,28 +184,30 @@ protected theorem tsum_comp_eq_tsum_of_equiv (e : α ≃ β) (g : β → ℕ∞)
+ 
+ protected theorem tsum_subtype_mono (f : α → ℕ∞) {s t : Set α} (h : s ⊆ t) :
+     ∑' x : s, f x ≤ ∑' x : t, f x :=
+-  ENat.tsum_comp_le_tsum_of_injective (inclusion_injective h) _
++  ENat.tsum_comp_le_tsum_of_injective (inclusion_injective h) (fun x : t ↦ f x)
+ 
+ protected theorem tsum_subtype_sigma {β : α → Type*} (f : ∀ a, β a → ℕ∞) :
+     ∑' p : Σa, β a, f p.1 p.2 = ∑' (a) (b), f a b :=
+-  Summable.tsum_sigma' (fun _ ↦ ENat.summable) ENat.summable
++  Summable.tsum_sigma' (f := fun p : Σ a, β a ↦ f p.1 p.2) (fun _ ↦ ENat.summable) ENat.summable
+ 
+ protected theorem tsum_subtype_sigma' {β : α → Type*} (f : (Σ a, β a) → ℕ∞) :
+     ∑' p : Σ a, β a, f p = ∑' (a) (b), f ⟨a, b⟩ :=
+-  Summable.tsum_sigma' (fun _ ↦ ENat.summable) ENat.summable
++  Summable.tsum_sigma' (f := f) (fun _ ↦ ENat.summable) ENat.summable
+ 
+ variable {ι : Type*}
+ 
++set_option maxHeartbeats 800000 in
+ protected theorem tsum_subtype_iUnion_le_tsum (f : α → ℕ∞) (t : ι → Set α) :
+     ∑' x : ⋃ i, t i, f x ≤ ∑' i, ∑' x : (t i), f x :=
+   calc ∑' x : ⋃ i, t i, f x ≤ ∑' x : Σ i, t i, f x.2 :=
+-    ENat.tsum_le_tsum_comp_of_surjective (sigmaToiUnion_surjective t) _
+-  _ = ∑' i, ∑' x : t i, f x := ENat.tsum_subtype_sigma' _
++    ENat.tsum_le_tsum_comp_of_surjective (sigmaToiUnion_surjective t) (fun x : ⋃ i, t i ↦ f x)
++  _ = ∑' i, ∑' x : t i, f x := ENat.tsum_subtype_sigma' (fun p : Σ i, t i ↦ f p.2)
+ 
++set_option maxHeartbeats 800000 in
+ protected theorem tsum_subtype_biUnion_le_tsum (f : α → ℕ∞) (s : Set ι) (t : ι → Set α) :
+     ∑' x : ⋃ i ∈ s , t i, f x ≤ ∑' i : s, ∑' x : t i, f x :=
+   calc ∑' x : ⋃ i ∈ s, t i, f x = ∑' x : ⋃ i : s, t i, f x := by rw [tsum_congr_subtype]; simp
+-  _ ≤ ∑' i : s, ∑' x : t i, f x := ENat.tsum_subtype_iUnion_le_tsum _ _
++  _ ≤ ∑' i : s, ∑' x : t i, f x := ENat.tsum_subtype_iUnion_le_tsum f (fun i : s ↦ t i)
+ 
+ protected theorem tsum_subtype_biUnion_le (f : α → ℕ∞) (s : Finset ι) (t : ι → Set α) :
+     ∑' x : ⋃ i ∈ s, t i, f x ≤ ∑ i ∈ s, ∑' x : t i, f x :=
+@@ -217,11 +219,12 @@ protected theorem tsum_subtype_iUnion_le [Fintype ι] (f : α → ℕ∞) (t : 
+   have : ∑ i, ∑' x : t i, f x = ∑' i, ∑' x : t i, f x := by rw [tsum_fintype]
+   exact this ▸ ENat.tsum_subtype_iUnion_le_tsum f t
+ 
++set_option maxHeartbeats 800000 in
+ theorem tsum_subtype_iUnion_eq_tsum (f : α → ℕ∞) (t : ι → Set α) (ht : Pairwise (Disjoint on t)) :
+     ∑' x : ⋃ i, t i, f x = ∑' i, ∑' x : t i, f x :=
+   calc ∑' x : ⋃ i, t i, f x = ∑' x : Σ i, t i, f x.2 :=
+-    (ENat.tsum_comp_eq_tsum_of_bijective (sigmaToiUnion_bijective t (fun _ _ hij ↦ ht hij)) _).symm
+-    _ = _ := ENat.tsum_subtype_sigma' _
++    (ENat.tsum_comp_eq_tsum_of_bijective (sigmaToiUnion_bijective t (fun _ _ hij ↦ ht hij)) (fun x : ⋃ i, t i ↦ f x)).symm
++    _ = _ := ENat.tsum_subtype_sigma' (fun p : Σ i, t i ↦ f p.2)
+ 
+ end tsum
+ 
+diff --git a/SpherePacking/ModularForms/SlashActionAuxil.lean b/SpherePacking/ModularForms/SlashActionAuxil.lean
+index 8730fe1..e243d9b 100644
+--- a/SpherePacking/ModularForms/SlashActionAuxil.lean
++++ b/SpherePacking/ModularForms/SlashActionAuxil.lean
+@@ -24,15 +24,17 @@ open Matrix UpperHalfPlane CongruenceSubgroup ModularGroup
+ local notation "GL(" n ", " R ")" "⁺" => Matrix.GLPos (Fin n) R
+ local notation "Γ " n:100 => Gamma n
+ 
+-def α : Γ 2 := ⟨⟨!![1, 2; 0, 1], by simp⟩, by simp; decide⟩
++def α : Γ 2 := ⟨⟨!![1, 2; 0, 1], by simp⟩, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩
+ 
+-def β : Γ 2 := ⟨⟨!![1, 0; 2, 1], by simp⟩, by simp; decide⟩
++def β : Γ 2 := ⟨⟨!![1, 0; 2, 1], by simp⟩, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩
+ 
+-def negI : Γ 2 := ⟨⟨!![-1, 0; 0, -1], by simp⟩, by simp⟩
++def negI : Γ 2 := ⟨⟨!![-1, 0; 0, -1], by simp⟩, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩
+ 
+-theorem α_eq_T_sq : α = ⟨T ^ 2, by simp [sq, T]; decide⟩ := by ext; simp [α, T, sq]
++theorem α_eq_T_sq : α = ⟨T ^ 2, by erw [Gamma, MonoidHom.mem_ker]; ext i j; fin_cases i <;> fin_cases j <;> decide⟩ := by
++  ext i j; fin_cases i <;> fin_cases j <;> decide
+ 
+-theorem β_eq_negI_mul_S_mul_α_inv_mul_S : β = negI * S * α⁻¹ * S := by ext; simp [β, S, α, negI]
++theorem β_eq_negI_mul_S_mul_α_inv_mul_S : β = negI * S * α⁻¹ * S := by
++  ext i j; fin_cases i <;> fin_cases j <;> decide
+ 
+ theorem ModularGroup.modular_negI_sq : negI ^ 2 = 1 := by
+   ext i j; fin_cases i <;> fin_cases j <;> rfl

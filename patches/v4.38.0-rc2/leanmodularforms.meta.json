@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "bump_id": "v4.38.0-rc2",
+  "source": "leanmodularforms",
+  "base_commit": "7c41b9b1747d47298f76bdb51f07031087702198",
+  "target_toolchain": "leanprover/lean4:v4.38.0-rc2",
+  "patch_sha256": "f0b442b2fa774cc74de6b856180adb84c3beccfbd9901b2ea6d7a4a04cfe0500",
+  "rescued_modules": [
+    "LeanModularForms.Modularforms.SlashActionAuxil",
+    "LeanModularForms.ForMathlib.ValenceFormula.Boundary.Smooth",
+    "LeanModularForms.ForMathlib.HungerbuhlerWasem.CPVExistenceMulti",
+    "LeanModularForms.ForMathlib.ArcFTC",
+    "LeanModularForms.ForMathlib.SegmentAnalysis"
+  ]
+}

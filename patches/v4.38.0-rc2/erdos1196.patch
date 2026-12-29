@@ -1,0 +1,214 @@
+diff --git a/PrimitiveSetsAboveX/HitMass.lean b/PrimitiveSetsAboveX/HitMass.lean
+index 2fd47e1..d609702 100644
+--- a/PrimitiveSetsAboveX/HitMass.lean
++++ b/PrimitiveSetsAboveX/HitMass.lean
+@@ -153,10 +153,10 @@ private lemma tsum_transitionKernel_eq {x Y m : ℕ} (hm : x ≤ m) :
+                 (fun n => ENNReal.ofReal (transitionWeight Y m (n / m))) by
+                   funext n
+                   exact transitionKernel_eq_indicator (x := x) (Y := Y) (m := m) hm]
+-            simpa using (tsum_subtype {n : ℕ | m ∣ n}
++            exact (tsum_subtype {n : ℕ | m ∣ n}
+               (fun n => ENNReal.ofReal (transitionWeight Y m (n / m)))).symm
+       _ = ∑' q : ℕ, ENNReal.ofReal (transitionWeight Y m ((e q).1 / m)) := by
+-            simpa [e] using (Equiv.tsum_eq e
++            exact (Equiv.tsum_eq e
+               (fun n : {n : ℕ // m ∣ n} => ENNReal.ofReal (transitionWeight Y m (n.1 / m)))).symm
+       _ = ∑' q : ℕ, ENNReal.ofReal (transitionWeight Y m q) := by
+             grind only [= Equiv.coe_fn_mk]
+@@ -212,10 +212,12 @@ private lemma summable_transitionTailSummand (Y m : ℕ) (hm : 1 ≤ m) :
+       simpa [tailSum] using (tsum_eq_zero_of_not_summable hsN)
+     exact htail_pos.ne' hzero
+   rw [← Finset.summable_compl_iff (s := Finset.range N)]
+-  refine (hsN.subtype {q : ℕ | q ∉ Finset.range N}).congr ?_
++  refine (hsN.subtype (fun q : ℕ => q ∉ Finset.range N)).congr ?_
+   intro q
+   have hq : N ≤ q := by
+-    simpa [Finset.mem_range, not_lt] using q.2
++    have hmem : (q : ℕ) ∉ Finset.range N := q.2
++    rw [Finset.mem_range, not_lt] at hmem
++    exact hmem
+   have hYq : Y ≤ q := le_trans hN_ge_Y hq
+   simp [hq, hYq]
+ 
+@@ -392,7 +394,7 @@ private lemma tsum_arrivalMass_eq_initial_add_parentSum {x Y : ℕ} (chain : Mar
+           if x ≤ m ∧ Y ≤ n / m then
+             (∑' k : ℕ, arrivalMass chain k m) * ENNReal.ofReal (transitionWeight Y m (n / m))
+           else 0) := by
+-  rw [tsum_eq_zero_add' CompleteLattice.summable]
++  rw [tsum_eq_zero_add' ENNReal.summable]
+   calc
+     arrivalMass chain 0 n + ∑' k : ℕ, arrivalMass chain (k + 1) n
+       = initialMass x Y n + ∑' k : ℕ, arrivalMass chain (k + 1) n := by
+@@ -414,7 +416,7 @@ private lemma tsum_arrivalMass_eq_initial_add_parentSum {x Y : ℕ} (chain : Mar
+                 arrivalMass chain k m * ENNReal.ofReal (transitionWeight Y m (n / m))
+               else 0) := by
+             congr 1
+-            exact Summable.tsum_finsetSum (fun _ _ ↦ CompleteLattice.summable)
++            exact Summable.tsum_finsetSum (fun _ _ ↦ ENNReal.summable)
+     _ = initialMass x Y n +
+           n.divisors.sum (fun m =>
+             if x ≤ m ∧ Y ≤ n / m then
+@@ -561,7 +563,7 @@ private theorem PrimitiveSet.tsum_indicator_ofReal_visitProbability_eq_visitMass
+               (tsum_arrivalMass_eq_ofReal_visitProbability chain hx hY hB (hAx hnA)).symm
+           · simp [hnA]
+     _ = ∑' k : ℕ, ∑' n : ℕ, A.indicator (arrivalMass chain k) n := by
+-          rw [tsum_comm]
++          rw [ENNReal.tsum_comm]
+     _ = ∑' k : ℕ, firstHitMassAtStep chain A k := by
+           apply tsum_congr
+           intro k
+@@ -608,7 +610,7 @@ theorem PrimitiveSet.summable_indicator_visitProbability_and_tsum_le_one_of_visi
+ original total mass. -/
+ private lemma tsum_indicator_add_tsum_indicator_compl (A : Set ℕ) (f : ℕ → ENNReal) :
+     (∑' n : ℕ, A.indicator f n) + (∑' n : ℕ, Aᶜ.indicator f n) = ∑' n : ℕ, f n := by
+-  rw [← tsum_add]
++  rw [← ENNReal.tsum_add]
+   exact congrArg (fun g : ℕ → ENNReal => ∑' n : ℕ, g n) (Set.indicator_self_add_compl A f)
+ 
+ /-- The step-0 hit mass together with the step-0 surviving mass is exactly the initial mass. -/
+@@ -643,16 +645,15 @@ private lemma firstHitMassAtStep_succ_add_tsum_survivingArrivalMass_le {x Y : 
+         (∑' n : ℕ, survivingArrivalMass chain A (k + 1) n) ≤
+       ∑' n : ℕ, survivingArrivalMass chain A k n := by
+   rw [firstHitMassAtStep_succ_add_tsum_survivingArrivalMass]
+-  rw [tsum_comm]
++  rw [ENNReal.tsum_comm]
+   simp_rw [ENNReal.tsum_mul_left]
+   calc
+     ∑' m : ℕ, survivingArrivalMass chain A k m * (∑' n : ℕ, transitionKernel x Y m n)
+       ≤ ∑' m : ℕ, survivingArrivalMass chain A k m * 1 := by
+-          refine tsum_le_tsum ?_
++          refine ENNReal.tsum_le_tsum ?_
+           intro m
+           by_cases hm : x ≤ m
+-          · gcongr
+-            exact hkernel hm
++          · exact mul_le_mul' le_rfl (hkernel hm)
+           · rw [survivingArrivalMass_eq_zero_of_lt chain A hx hY k (lt_of_not_ge hm)]
+             simp
+     _ = ∑' m : ℕ, survivingArrivalMass chain A k m := by simp
+diff --git a/PrimitiveSetsAboveX/Main.lean b/PrimitiveSetsAboveX/Main.lean
+index 602433c..15e0d8a 100644
+--- a/PrimitiveSetsAboveX/Main.lean
++++ b/PrimitiveSetsAboveX/Main.lean
+@@ -112,6 +112,4 @@ theorem mainTheorem :
+   exact summable_indicatorLogSeries_and_tsum_le_of_hitMass
+     chain hxTwo hA hBpos hHitSummable hHit (hNorm hxNorm)
+ 
+-#print axioms PrimitiveSetsAboveX.mainTheorem
+-
+ end PrimitiveSetsAboveX
+diff --git a/PrimitiveSetsAboveX/Markov.lean b/PrimitiveSetsAboveX/Markov.lean
+index 88f7411..1183a9b 100644
+--- a/PrimitiveSetsAboveX/Markov.lean
++++ b/PrimitiveSetsAboveX/Markov.lean
+@@ -138,7 +138,7 @@ lemma subMarkovRowSumBound :
+   have hY_nat_gt_one : 1 < Y := by
+     exact_mod_cast hY_gt_one
+   have hY2 : 2 ≤ Y := by
+-    simpa using hY_nat_gt_one
++    omega
+   have hm2 : 2 ≤ m := le_trans hY2 hm
+   have hm_log_pos : 0 < Real.log (m : ℝ) := by
+     exact Real.log_pos (by exact_mod_cast (lt_of_lt_of_le (by decide : 1 < 2) hm2))
+diff --git a/PrimitiveSetsAboveX/NormalizationSmallPrime.lean b/PrimitiveSetsAboveX/NormalizationSmallPrime.lean
+index b05b598..6322d92 100644
+--- a/PrimitiveSetsAboveX/NormalizationSmallPrime.lean
++++ b/PrimitiveSetsAboveX/NormalizationSmallPrime.lean
+@@ -174,11 +174,15 @@ lemma sum_range_smallPrimeTail_le_two_inv_log {x q N : ℕ} (hx : 3 ≤ x) (hq :
+       2 / Real.log (x : ℝ) := by
+   let M := x ⌈/⌉ q
+   have hxq : x ≤ q * M := by
+-    simpa [M, Nat.mul_comm] using le_smul_ceilDiv hq
++    rw [← smul_eq_mul]
++    exact le_smul_ceilDiv hq
+   have hx_log_pos : 0 < Real.log (x : ℝ) := by
+     exact Real.log_pos (by exact_mod_cast (lt_of_lt_of_le (by decide : 1 < 3) hx))
+   have hMq_ge_x : (x : ℝ) ≤ (M : ℝ) * q := by
+-    exact_mod_cast (by simpa [Nat.mul_comm] using hxq)
++    have hMq_nat : x ≤ M * q := by
++      rw [Nat.mul_comm]
++      exact hxq
++    exact_mod_cast hMq_nat
+   have hMq_gt_one : 1 < (M : ℝ) * q := by
+     have hx_one : (1 : ℝ) < x := by
+       exact_mod_cast (lt_of_lt_of_le (by decide : 1 < 3) hx)
+diff --git a/PrimitiveSetsAboveX/Preliminaries.lean b/PrimitiveSetsAboveX/Preliminaries.lean
+index d9ee2ed..8f9422c 100644
+--- a/PrimitiveSetsAboveX/Preliminaries.lean
++++ b/PrimitiveSetsAboveX/Preliminaries.lean
+@@ -68,9 +68,8 @@ private lemma tailCutoffCoeff_partialSum {y n : ℕ} (hy0 : 1 ≤ y) (hy : y ≤
+   calc
+     (Finset.Icc 0 n).sum (tailCutoffCoeff y)
+         = ((Finset.Icc 0 n).filter (fun q => y ≤ q)).sum (fun q => Λ q / (q : ℝ)) := by
+-            simpa [tailCutoffCoeff] using
+-              (Finset.sum_filter (s := Finset.Icc 0 n) (p := fun q => y ≤ q)
+-                (f := fun q => Λ q / (q : ℝ))).symm
++            rw [Finset.sum_filter]
++            rfl
+     _ = (Finset.Icc y n).sum (fun q => Λ q / (q : ℝ)) := by rw [hfilter]
+     _ = (Finset.Icc 0 n).sum (fun q => Λ q / (q : ℝ)) -
+           (Finset.Icc 0 (y - 1)).sum (fun q => Λ q / (q : ℝ)) := by
+@@ -436,14 +435,19 @@ private lemma tendsto_tailKernel_mul_mertensTail_zero {m y : ℕ} (hm : 1 ≤ m)
+   have h₁ := tendsto_tailKernel_mul_mertensError_zero hm hC
+   have h₂ :
+       Tendsto (fun n : ℕ => tailKernel m n * (Real.log (n : ℝ) - Real.log (y : ℝ)))
+-        atTop (𝓝 0) := by
+-    simpa using (tendsto_tailKernel_mul_log_sub_log_zero_aux hm hy).comp tendsto_natCast_atTop_atTop
++        atTop (𝓝 0) :=
++    (tendsto_tailKernel_mul_log_sub_log_zero_aux hm hy).comp tendsto_natCast_atTop_atTop
+   have h₃ : Tendsto (fun n : ℕ => tailKernel m n * (Real.log (y : ℝ) - mertensPartialSum (y - 1)))
+       atTop (𝓝 0) := by
+     simpa [mul_comm] using (tendsto_tailKernel_nat_zero hm).const_mul
+       (Real.log (y : ℝ) - mertensPartialSum (y - 1))
+-  simpa [sub_eq_add_neg, add_assoc, add_left_comm, add_comm, mul_add, Pi.add_apply] using
+-    (h₁.add h₂).add h₃
++  have hsum := (h₁.add h₂).add h₃
++  rw [zero_add, zero_add] at hsum
++  refine hsum.congr (fun n => ?_)
++  change (tailKernel m n * (mertensPartialSum n - Real.log (n : ℝ)) +
++    tailKernel m n * (Real.log (n : ℝ) - Real.log (y : ℝ))) +
++    tailKernel m n * (Real.log (y : ℝ) - mertensPartialSum (y - 1)) = _
++  ring
+ 
+ /-- On the admissible tail, the logarithm in the kernel is always positive. -/
+ private lemma one_lt_mul_of_mem_Ioi {m y : ℕ} (hm : 1 ≤ m) (hy : 2 ≤ y) {t : ℝ}
+@@ -523,8 +527,10 @@ private lemma integrableOn_Ioi_deriv_tailKernel_mul_log_sub_log {m y : ℕ}
+     rw [deriv_tailKernel hmt]
+   have hmajor :
+       IntegrableOn (fun t : ℝ => 2 / (t * Real.log ((m : ℝ) * t) ^ 2)) (Set.Ioi (y : ℝ)) := by
+-    simpa [two_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using
++    have hmul :
++        IntegrableOn (fun t : ℝ => 2 * (1 / (t * Real.log ((m : ℝ) * t) ^ 2))) (Set.Ioi (y : ℝ)) :=
+       (integrableOn_Ioi_inv_log_sq hm_pos hmy).const_mul (2 : ℝ)
++    exact hmul.congr_fun (fun t _ => by ring) measurableSet_Ioi
+   have hmeas :
+       AEStronglyMeasurable
+         (fun t : ℝ =>
+@@ -716,8 +722,7 @@ lemma tailEstimate :
+       IntegrableOn
+         (fun t : ℝ => (2 * (C₀ + Real.log 2)) * (2 / (t * Real.log ((m : ℝ) * t) ^ 3)))
+         (Set.Ioi (y : ℝ)) := by
+-    simpa [mul_assoc, mul_left_comm, mul_comm] using
+-      (integrableOn_Ioi_two_inv_log_cube hm_pos hmy).const_mul (2 * (C₀ + Real.log 2))
++    exact (integrableOn_Ioi_two_inv_log_cube hm_pos hmy).const_mul (2 * (C₀ + Real.log 2))
+   have hderivE_dom :
+       (fun t => deriv (tailKernel m) t * E t) =ᵐ[MeasureTheory.volume.restrict (Set.Ioi (y : ℝ))]
+         (fun t => (-2 / (t * Real.log ((m : ℝ) * t) ^ 3)) * E t) := by
+@@ -754,12 +759,15 @@ lemma tailEstimate :
+           (MeasureTheory.volume.restrict (Set.Ioi (y : ℝ))) := by
+       have hE_meas :
+           AEStronglyMeasurable E (MeasureTheory.volume.restrict (Set.Ioi (y : ℝ))) := by
+-        measurability
++        have hm_nat : Measurable mertensPartialSum := measurable_of_countable mertensPartialSum
++        exact (((hm_nat.comp Nat.measurable_floor).sub measurable_const).sub
++          (Real.measurable_log.sub measurable_const)).aestronglyMeasurable
+       exact ((aestronglyMeasurable_tailKernelDerivFactor hm hy).mul hE_meas).congr hderivE_dom.symm
+     rw [IntegrableOn] at hmajor ⊢
+     exact Integrable.mono' hmajor hmeas hderivE_bound
+   have hA_int : IntegrableOn A (Set.Ioi (y : ℝ)) := by
+-    simpa [hAeq] using hmain_int.add herr_int
++    rw [hAeq]
++    exact hmain_int.add herr_int
+   have hpartial :
+       Tendsto partialS atTop (𝓝 (-∫ t in Set.Ioi (y : ℝ), A t)) := by
+     refine Tendsto.congr' ?_ (by
